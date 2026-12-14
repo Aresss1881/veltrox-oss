@@ -19,6 +19,9 @@ export function createPaymentServer(store){
    if(['POST','PATCH','PUT','DELETE'].includes(req.method)){
     if(req.headers.origin!==origin)return json(res,403,{error:'Same-origin request required'});
     if(req.method!=='DELETE'&&req.headers['content-type']?.split(';')[0]!=='application/json')return json(res,415,{error:'JSON required'});
+    if(req.method==='POST'&&path==='/api/payment-plans'){
+      const result=store.addPlan(await body(req));return json(res,result.replayed?200:201,result);
+    }
     if(req.method==='POST'&&path==='/api/payments')return json(res,201,{id:store.add(await body(req))});
     const match=/^\/api\/payments\/(\d+)$/.exec(path);
     if(match){
