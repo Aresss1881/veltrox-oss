@@ -23,3 +23,20 @@ async function refresh(){records=await api('/api/payments');render();}
 el('filter').addEventListener('change',render);el('cancel').addEventListener('click',reset);
 el('form').addEventListener('submit',e=>{e.preventDefault();const payload=Object.fromEntries(new FormData(e.target)),id=editing;change(async()=>{await api(id===null?'/api/payments':'/api/payments/'+id,id===null?'POST':'PUT',payload);reset();},id===null?'Payment added.':'Payment updated.');});
 refresh().catch(e=>el('message').textContent=e.message);
+
+let pendingPlan=null;
+el('plan-form').addEventListener('submit',async e=>{
+ e.preventDefault();if(busy)return;
+ const form=e.target;const fields=Object.fromEntries(new FormData(form));fields.count=Number(fields.count);
+ const fingerprint=JSON.stringify(fields);
+ if(!pendingPlan||pendingPlan.fingerprint!==fingerprint){
+   const random=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+   pendingPlan={fingerprint,requestId:random};
+ }
+ busy=true;document.querySelectorAll('button').forEach(b=>b.disabled=true);
+ try{
+   const result=await api('/api/payment-plans','POST',{...fields,requestId:pendingPlan.requestId});
+   pendingPlan=null;form.reset();el('plan-message').textContent=result.count+' payments created.';await refresh();
+ }catch(error){el('plan-message').textContent=error.message;}
+ finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);}
+});
