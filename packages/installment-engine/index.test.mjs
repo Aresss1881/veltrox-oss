@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {splitMinor,monthlyDate,installmentSchedule} from './index.mjs';
+test('exact split with deterministic remainder',()=>assert.deepEqual(splitMinor(1000,3),[334,333,333]));
+test('safe integer totals',()=>{const n=Number.MAX_SAFE_INTEGER;assert.equal(splitMinor(n,120).reduce((a,b)=>a+b,0),n);});
+test('invalid amounts and counts',()=>{for(const [n,k] of [[0,1],[10,0],[1,2],[10,1.5],[1000,121],[1.5,1],[Infinity,1]])assert.throws(()=>splitMinor(n,k),RangeError);});
+test('month-end clamps without drift',()=>assert.deepEqual([0,1,2,3].map(i=>monthlyDate('2027-01-31',i)),['2027-01-31','2027-02-28','2027-03-31','2027-04-30']));
+test('leap year and year boundary',()=>{assert.equal(monthlyDate('2028-01-31',1),'2028-02-29');assert.equal(monthlyDate('2027-12-15',1),'2028-01-15');});
+test('invalid dates and offsets',()=>{for(const d of ['2027-02-29','2027-04-31','0000-01-01','x'])assert.throws(()=>monthlyDate(d,0),RangeError);assert.throws(()=>monthlyDate('9999-12-31',1),RangeError);assert.throws(()=>monthlyDate('2027-01-01',-1),RangeError);});
+test('schedule joins exact amounts and due dates',()=>assert.deepEqual(installmentSchedule({totalMinor:101,count:2,firstDueDate:'2027-01-31'}),[{number:1,amountMinor:51,dueDate:'2027-01-31'},{number:2,amountMinor:50,dueDate:'2027-02-28'}]));
