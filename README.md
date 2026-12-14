@@ -1,11 +1,23 @@
 # VeltroX Open Source
 
-Community-oriented financial and developer tools.
+Independent, community-oriented tools for financial operations and developers.
 
-Our first project is Payment Tracker, a local-first payment due-date tracker. This repository is in initial development; no production or adoption claims are made.
+## Payment Tracker (v0.1.0)
 
-## First milestone
+Local-first, single-user payment tracking. Add obligations, track due dates, filter by status, mark payments as paid, and view outstanding amounts by currency.
 
-Target: January 14, 2027. Publish a tested, documented payment tracker, an installment calculation library, and contributor guidance. External contributions will be tracked separately and must follow each project's rules.
+Requires Node.js 22.13+ and npm (Node 24 recommended).
 
-No proprietary VeltroX code or customer data will be published here.
+```sh
+npm ci
+npm test
+npm start
+```
+
+Open http://127.0.0.1:8787. No third-party runtime dependencies. Do not expose this unauthenticated prototype to the network. Data stays in an ignored SQLite directory.
+
+## Roadmap
+See [30-day roadmap](docs/roadmap.md). Additional tools will be added only when they have working, tested implementations.
+
+## Contributing
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). No proprietary code or customer data is included. MIT licensed. Not a payment processor or accounting system.

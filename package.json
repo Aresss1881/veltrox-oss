@@ -1,0 +1,1 @@
+{"name":"veltrox-oss","version":"0.1.0","private":true,"workspaces":["packages/*"],"engines":{"node":">=22.13.0"},"scripts":{"start":"npm run start -w @veltrox/payment-tracker","test":"npm test --workspaces"}}
