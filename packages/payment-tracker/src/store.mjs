@@ -17,7 +17,10 @@ export function validate(input) {
 export function openStore(path) {
   const db = new DatabaseSync(path);
   db.exec('CREATE TABLE IF NOT EXISTS payments (id INTEGER PRIMARY KEY, title TEXT NOT NULL, amount_minor INTEGER NOT NULL CHECK(amount_minor>0), currency TEXT NOT NULL, due_date TEXT NOT NULL, paid INTEGER NOT NULL DEFAULT 0 CHECK(paid IN (0,1))) STRICT');
+  function checkId(id) { if (!Number.isSafeInteger(id)||id<1) throw new Error('Invalid payment ID'); }
   return {
+    update(id,input) { checkId(id); const p=validate(input); return Number(db.prepare('UPDATE payments SET title=?,amount_minor=?,currency=?,due_date=? WHERE id=?').run(p.title,p.minor,p.currency,p.dueDate,id).changes)===1; },
+    remove(id) { checkId(id); return Number(db.prepare('DELETE FROM payments WHERE id=?').run(id).changes)===1; },
     add(input) { const p=validate(input); const r=db.prepare('INSERT INTO payments(title,amount_minor,currency,due_date) VALUES (?,?,?,?)').run(p.title,p.minor,p.currency,p.dueDate); return Number(r.lastInsertRowid); },
     list() { return db.prepare('SELECT * FROM payments ORDER BY paid,due_date,id').all(); },
     setPaid(id, paid) { if (!Number.isSafeInteger(id)||id<1||typeof paid!=='boolean') throw new Error('Invalid status change'); return Number(db.prepare('UPDATE payments SET paid=? WHERE id=?').run(Number(paid),id).changes)===1; },
