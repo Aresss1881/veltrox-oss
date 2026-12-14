@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { buildPlan } from './plans.mjs';
 const currencies = new Set(['TRY','USD','EUR','GBP']);
 export function validate(input) {
   if (!input || typeof input !== 'object') throw new Error('Invalid payment');
@@ -17,8 +18,28 @@ export function validate(input) {
 export function openStore(path) {
   const db = new DatabaseSync(path);
   db.exec('CREATE TABLE IF NOT EXISTS payments (id INTEGER PRIMARY KEY, title TEXT NOT NULL, amount_minor INTEGER NOT NULL CHECK(amount_minor>0), currency TEXT NOT NULL, due_date TEXT NOT NULL, paid INTEGER NOT NULL DEFAULT 0 CHECK(paid IN (0,1))) STRICT');
+  db.exec('CREATE TABLE IF NOT EXISTS payment_plan_requests (request_id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, result_json TEXT NOT NULL) STRICT');
   function checkId(id) { if (!Number.isSafeInteger(id)||id<1) throw new Error('Invalid payment ID'); }
   return {
+    addPlan(input) {
+      const {payment,entries,mode,count,requestId}=buildPlan(input,validate);
+      const fingerprint=JSON.stringify([payment,mode,count]);
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const prior=db.prepare('SELECT fingerprint,result_json FROM payment_plan_requests WHERE request_id=?').get(requestId);
+        if(prior){
+          if(prior.fingerprint!==fingerprint)throw new Error('Request ID already used with different plan');
+          db.exec('COMMIT');
+          return {...JSON.parse(prior.result_json),replayed:true};
+        }
+        const insert=db.prepare('INSERT INTO payments(title,amount_minor,currency,due_date) VALUES (?,?,?,?)');
+        const ids=entries.map(e=>Number(insert.run(payment.title,e.amountMinor,payment.currency,e.dueDate).lastInsertRowid));
+        const result={ids,count,mode};
+        db.prepare('INSERT INTO payment_plan_requests VALUES (?,?,?)').run(requestId,fingerprint,JSON.stringify(result));
+        db.exec('COMMIT');
+        return {...result,replayed:false};
+      }catch(error){db.exec('ROLLBACK');throw error;}
+    },
     update(id,input) { checkId(id); const p=validate(input); return Number(db.prepare('UPDATE payments SET title=?,amount_minor=?,currency=?,due_date=? WHERE id=?').run(p.title,p.minor,p.currency,p.dueDate,id).changes)===1; },
     remove(id) { checkId(id); return Number(db.prepare('DELETE FROM payments WHERE id=?').run(id).changes)===1; },
     add(input) { const p=validate(input); const r=db.prepare('INSERT INTO payments(title,amount_minor,currency,due_date) VALUES (?,?,?,?)').run(p.title,p.minor,p.currency,p.dueDate); return Number(r.lastInsertRowid); },
